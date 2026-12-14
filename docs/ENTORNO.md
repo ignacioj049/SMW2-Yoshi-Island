@@ -1,7 +1,8 @@
 # Guía del entorno (para todo el grupo)
 
-Entorno: `SuperMarioWorld2-Snes-v0` (Stable-Retro) + wrappers propios. Versión actual: **v1.1** (`ENV_VERSION` en `make_env.py`).
+Entorno: `SuperMarioWorld2-Snes-v0` (Stable-Retro) + wrappers propios. Versión actual: **v1.4** (`ENV_VERSION` en `make_env.py`).
 Los resultados de versiones distintas del entorno **no se pueden comparar entre sí**.
+La v1.4 detecta pérdidas sin `recoil` al bajar el contador positivo y evita interpretar las pausas de una planta como rescates. Los modelos entrenados con v1.3 conservan esa configuración histórica.
 
 ## 1. Cómo se arma (orden de wrappers, `make_env.py`)
 
@@ -45,8 +46,8 @@ Decisiones y por qué:
 - **Debe ser el mismo modo en entrenamiento y evaluación**, y para todos los algoritmos.
 
 Cómo se detecta (`info["baby_detector"]` dice cuál se está usando):
-- **`health` (por defecto, RAM normal):** pierde a Baby Mario cuando `recoil` pasa de 0 a >0; lo recupera cuando `health` (contador de estrellas ×10) **sube** o se queda quieto 12 pasos.
-  **Está SIN VERIFICAR con el emulador real.** Puede fallar, por ejemplo, si Yoshi recoge una estrella estando Baby perdido.
+- **`health` (por defecto, RAM normal):** registra la pérdida al aparecer `recoil` o bajar el contador positivo. El rescate se reconoce al subir `health`; para pérdidas detectadas por golpe también admite un contador quieto 12 pasos. Una pausa tras una pérdida sin `recoil` no genera un rescate.
+  Validación parcial: golpes y pérdidas por plantas reproducidos en 20 episodios del emulador. Puede fallar, por ejemplo, si Yoshi recoge una estrella estando Baby perdido.
 - **`sram` (experimental):** el juego guarda el estado de Baby Mario en la RAM del cartucho (`$7001B2`: 0 = flotando, `0x4000` = capturado, `0x8000` = sobre Yoshi).
   No sabemos si Stable-Retro la expone: `python probe_sram.py` lo comprueba. En las pruebas con otro juego, una dirección no accesible simplemente no aparece en `info` (sin error).
 
