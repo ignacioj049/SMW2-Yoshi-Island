@@ -1,0 +1,27 @@
+# Entorno y caché
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+
+# ROMs: NUNCA se suben (cada integrante usa su copia)
+roms/
+*.sfc
+*.smc
+*.rom
+*.sfrom
+*.bin
+
+# Salidas pesadas del entrenamiento
+models/
+runs/
+videos/
+*.zip
+*.mp4
+
+# Resultados: se suben los CSV pequeños, no las imágenes
+results/*.png

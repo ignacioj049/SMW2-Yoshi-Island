@@ -1,0 +1,14 @@
+# Sin versiones fijas a propósito: quien tenga el entorno funcionando debe correr
+#   pip freeze > requirements.txt
+# y subir el resultado para que todos usen exactamente las mismas versiones.
+stable-retro
+stable-baselines3
+sb3-contrib
+gymnasium
+torch
+numpy
+pandas
+matplotlib
+opencv-python
+tensorboard
+pygame
