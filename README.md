@@ -41,6 +41,7 @@ python setup_integration.py              # modifica archivos DENTRO del venv: re
 # 7. Comprobar que todo quedó bien
 python check_setup.py                    # librerías, ROM, variables y una prueba con el emulador
 python tests/test_algos_common.py        # no necesita ROM; debe terminar con "11 pruebas pasaron"
+python tests/test_dqn_own.py             # DQN propio: objetivos, actualizaciones, guardado y CartPole (sin ROM)
 python tests/test_wrappers.py            # emulador simulado, no necesita ROM
 ```
 
@@ -138,7 +139,7 @@ Reglas completas en **`algos/README.md`**. Lo esencial: usar `make_env()` sin to
 | `play_human.py` | Jugar a mano y verificar variables de RAM |
 | `action_stats.py` / `rescue_stats.py` | Qué acciones usa el agente / qué hace cuando pierde a Baby Mario |
 | `probe_hold.py` | Políticas con guion para ver si los "muros" se pasan con salto sostenido |
-| `algos/` | Interfaz común (`load_agent`), utilidades compartidas, buffers/GAE y esqueletos de los algoritmos propios |
+| `algos/` | Interfaz común (`load_agent`), utilidades compartidas, buffers/GAE, DQN propio y esqueletos PPO/QR-DQN |
 | `states/` | Estado inicial del nivel 1-1 |
 | `tests/` | Pruebas de lógica (sin ROM) |
 | `docs/GITHUB.md` | Cómo trabajar en equipo con Git |
@@ -172,5 +173,6 @@ Guía completa en `docs/GITHUB.md`. Resumen:
 | Rescate de Baby Mario (detector por `health` y por RAM del cartucho) | **Sin verificar** con el emulador real; lógica probada con emulador simulado |
 | PPO y DQN: entrenamiento corto de 20.000 pasos | Funcionaron |
 | QR-DQN (5.000 pasos) y `evaluate.py` (PPO, 2 episodios) | Funcionaron |
-| Interfaz `algos/` (`train_own.py`, `load_agent`, scripts de evaluación) | Probada con CartPole y un entorno falso; **sin probar con el emulador real** |
+| Interfaz `algos/` (`train_own.py`, `load_agent`, scripts de evaluación) | Probada con CartPole, entorno falso y DQN propio en el emulador real |
+| DQN propio | 6 pruebas específicas, CartPole de 50.000 pasos y prueba real de 5.000 pasos + 3 episodios. Ver `docs/DQN.md`; todavía no completa el nivel |
 | `plot_results.py` y `run_experiments.sh` con datos reales | **Sin probar** |

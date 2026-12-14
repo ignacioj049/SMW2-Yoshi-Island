@@ -19,7 +19,8 @@ Declaren esto en el informe.
 | `common.py` | Hiperparámetros de referencia, NatureCNN/MLP, `TBLogger`, `EpisodeTracker`, helpers de truncamiento, `make_vec_env` |
 | `buffers.py` | `ReplayBuffer` (DQN/QR-DQN) y `RolloutBuffer` con GAE (PPO) |
 | `random_own.py` | Agente aleatorio: PLANTILLA que muestra el patrón de `learn()` |
-| `ppo_own.py` / `dqn_own.py` / `qrdqn_own.py` | Esqueletos con la especificación de cada algoritmo y los TODO |
+| `dqn_own.py` | DQN implementado: epsilon-greedy, replay, Huber, red objetivo y checkpoints; ver `docs/DQN.md` |
+| `ppo_own.py` / `qrdqn_own.py` | Esqueletos con la especificación de cada algoritmo y los TODO |
 | `sb3_agents.py` | Adaptador para que los modelos de SB3 tengan la misma interfaz |
 
 ## Cómo trabajar

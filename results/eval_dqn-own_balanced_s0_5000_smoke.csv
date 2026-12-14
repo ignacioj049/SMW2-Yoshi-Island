@@ -1,0 +1,4 @@
+algo,profile,train_seed,episode,steps,total_reward,max_x,r_progress,r_items,r_damage,hits,rescues,lost_events,detector,end_reason,level_clear
+dqn-own,balanced,0,0,157,22.0,670,47.0,0.0,-25.0,1,0,1,health,death,False
+dqn-own,balanced,0,1,154,22.1,606,47.1,0.0,-25.0,1,0,1,health,death,False
+dqn-own,balanced,0,2,943,109.2,1535,131.2,3.0,-25.0,2,1,2,health,death,False
