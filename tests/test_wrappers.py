@@ -260,6 +260,25 @@ def test_sram_detector():
     print("ok  detector por RAM del cartucho (baby_state)")
 
 
+def test_sram_counter_increase_without_rescue():
+    base = MockSMW(rescue_t=140, sram=True, slow_countdown=True)
+    env = stack(base, rescue_mode="gate", **BIG)
+    env.reset()
+    for _ in range(40):
+        *_, before = env.step(1)
+        if before["baby_lost"]:
+            break
+    assert before["baby_lost"]
+    base.health += 10
+    *_, after = env.step(1)
+    assert after["health"] > before["health"] and after["baby_state"] == 0
+    assert after["baby_lost"] and not after["rescued"]
+    assert after["ep_rescues"] == 0 and after["ep_lost_events"] == 1
+    assert after["ep_r_damage"] == before["ep_r_damage"]
+    assert after["ep_r_progress"] == before["ep_r_progress"]
+    print("ok  SRAM: subir el contador sin recuperar a Baby Mario no premia ni libera progreso")
+
+
 def test_loss_without_recoil_blocks_progress_and_penalizes():
     infos = trace(stack(MockSMW(hit_recoil=False), rescue_mode="gate", **BIG), 200)
     first = next(k for k, info in enumerate(infos) if info["baby_lost_event"])
@@ -363,6 +382,7 @@ if __name__ == "__main__":
     test_rescue_mode_none_unchanged()
     test_timeout_releases_gate()
     test_sram_detector()
+    test_sram_counter_increase_without_rescue()
     test_loss_without_recoil_blocks_progress_and_penalizes()
     test_rescue_without_recoil_and_reset()
     test_increasing_health_does_not_create_loss()

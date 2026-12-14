@@ -1,8 +1,10 @@
 # Guía del entorno (para todo el grupo)
 
-Entorno: `SuperMarioWorld2-Snes-v0` (Stable-Retro) + wrappers propios. Versión actual: **v1.4** (`ENV_VERSION` en `make_env.py`).
+Entorno: `SuperMarioWorld2-Snes-v0` (Stable-Retro) + wrappers propios. Versión actual: **v1.5** (`ENV_VERSION` en `make_env.py`).
 Los resultados de versiones distintas del entorno **no se pueden comparar entre sí**.
 La v1.4 detecta pérdidas sin `recoil` al bajar el contador positivo y evita interpretar las pausas de una planta como rescates. Los modelos entrenados con v1.3 conservan esa configuración histórica.
+La v1.5 corrige la lectura del contador de estrellas (`health`: `<u2`). Ejecutar `python setup_integration.py` para actualizarla. No cambia recompensas ni hiperparámetros.
+Para evitar rescates falsos al recoger estrellas, usar `sram`: ejecutar `python setup_integration.py --sram` y comprobar `ACCESIBLE_Y_CONSISTENTE` con `python probe_sram.py`. Todos deben usar el mismo detector para comparar resultados.
 
 ## 1. Cómo se arma (orden de wrappers, `make_env.py`)
 
@@ -49,7 +51,7 @@ Cómo se detecta (`info["baby_detector"]` dice cuál se está usando):
 - **`health` (por defecto, RAM normal):** registra la pérdida al aparecer `recoil` o bajar el contador positivo. El rescate se reconoce al subir `health`; para pérdidas detectadas por golpe también admite un contador quieto 12 pasos. Una pausa tras una pérdida sin `recoil` no genera un rescate.
   Validación parcial: golpes y pérdidas por plantas reproducidos en 20 episodios del emulador. Puede fallar, por ejemplo, si Yoshi recoge una estrella estando Baby perdido.
 - **`sram` (experimental):** el juego guarda el estado de Baby Mario en la RAM del cartucho (`$7001B2`: 0 = flotando, `0x4000` = capturado, `0x8000` = sobre Yoshi).
-  No sabemos si Stable-Retro la expone: `python probe_sram.py` lo comprueba. En las pruebas con otro juego, una dirección no accesible simplemente no aparece en `info` (sin error).
+  La prueba local pasó sin rescates falsos al aumentar el contador. Comprobar cada instalación con `python probe_sram.py`; sin SRAM, `health` conserva su limitación con estrellas.
 
 Qué NO resuelve: un agente que explora al azar rara vez encuentra a Baby Mario, así que el rescate puede costar mucho aprenderlo.
 Si hiciera falta una señal más densa (distancia a Baby Mario), requeriría la posición de su sprite en la RAM del cartucho.
