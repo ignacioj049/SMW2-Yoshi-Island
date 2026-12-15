@@ -20,8 +20,31 @@ Declaren esto en el informe.
 | `buffers.py` | `ReplayBuffer` (DQN/QR-DQN) y `RolloutBuffer` con GAE (PPO) |
 | `random_own.py` | Agente aleatorio: PLANTILLA que muestra el patrón de `learn()` |
 | `dqn_own.py` | DQN implementado: epsilon-greedy, replay, Huber, red objetivo y checkpoints; ver `docs/DQN.md` |
-| `ppo_own.py` / `qrdqn_own.py` | Esqueletos con la especificación de cada algoritmo y los TODO |
+| `qrdqn_own.py` | QR-DQN propio con 200 cuantiles por acción y pérdida cuantil-Huber. |
+| `ppo_own.py` | Esqueleto con la especificación y los TODO de PPO |
 | `sb3_agents.py` | Adaptador para que los modelos de SB3 tengan la misma interfaz |
+
+## Entrenar QR-DQN propio
+
+Desde la raíz del repositorio, con el entorno virtual activo, las pruebas y CartPole solo necesitan
+`torch`, `numpy`, `gymnasium`, `stable-baselines3` y `tensorboard`.
+
+```bash
+python tests/test_qrdqn_own.py
+python train_own.py --algo qrdqn-own --env CartPole-v1 --steps 50000 --seed 0
+```
+
+Con las dependencias de `requirements.txt`, la ROM importada y la integración configurada según el
+[README del proyecto](../README.md), comprueba el entorno y entrena en el nivel 1-1.
+
+```bash
+python check_setup.py
+python train_own.py --algo qrdqn-own --steps 300000 --profile balanced --seed 0
+python evaluate.py --algo qrdqn-own --steps 300000 --profile balanced --seed 0 --episodes 20
+```
+
+Con las opciones predeterminadas, el modelo queda en `models/qrdqn-own_balanced_s0_300000.pt`.
+Puedes seguir el entrenamiento desde otra terminal con `tensorboard --logdir runs`.
 
 ## Cómo trabajar
 1. `git checkout main && git pull && git checkout -b feat/ppo-propio` (o dqn / qrdqn).
