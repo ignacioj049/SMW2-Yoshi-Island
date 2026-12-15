@@ -181,10 +181,10 @@ class BabyMarioRescue(gym.Wrapper):
     Detector 1 (preferido): si info trae "baby_state" ($7001B2, RAM del cartucho).
         Solo existe si stable-retro expone esa memoria (se comprueba con probe_sram.py).
     Detector 2 (por defecto, solo RAM normal):
-        - pierde a Baby Mario cuando `recoil` pasa de 0 a >0 (un golpe);
-        - lo recupera cuando `health` (contador de estrellas x10) SUBE, o se queda
-          quieto `stable_steps` pasos seguidos (la cuenta regresiva se detuvo).
-        SIN VERIFICAR con el emulador real: usar play_human.py para comprobarlo.
+        - pierde a Baby Mario cuando aparece `recoil` o empieza a bajar el contador positivo;
+        - lo recupera cuando `health` (contador de estrellas x10) SUBE; tras un golpe,
+          también admite un contador quieto durante `stable_steps` pasos seguidos.
+        Validación parcial con el emulador real: usar play_human.py para otros casos.
         Puede fallar, por ejemplo, si Yoshi recoge una estrella mientras Baby está perdido.
     Seguro anti-fallo: si pasan `max_lost_steps` pasos "perdido", se libera el estado
     (rescue_timeouts += 1, sin bonus) para que una mala detección no bloquee el progreso.
@@ -202,6 +202,8 @@ class BabyMarioRescue(gym.Wrapper):
         self._seen_riding = False     # (detector por RAM del cartucho) ya se vio a Baby Mario sobre Yoshi
         self._prev_health = None
         self._prev_recoil = 0
+        self._ignore_countdown = False
+        self._rescue_on_stable = False
         self._ep = dict(rescues=0, lost_events=0, lost_steps=0, timeouts=0)
 
     def reset(self, **kwargs):
@@ -233,8 +235,16 @@ class BabyMarioRescue(gym.Wrapper):
             elif self._lost and not lost_now:
                 self._lost, rescued = False, True
         else:                                                      # detector 2: RAM normal
+            decreasing = self._prev_health is not None and 0 < health < self._prev_health
+            if self._ignore_countdown:
+                self._stable = self._stable + 1 if health == self._prev_health else 0
+                if ((self._prev_health is not None and health > self._prev_health)
+                        or self._stable >= self.stable_steps):
+                    self._ignore_countdown = False
             if not self._lost:
-                if hit:
+                if hit or (decreasing and not self._ignore_countdown):
+                    self._ignore_countdown = False
+                    self._rescue_on_stable = hit
                     self._lost, self._lost_steps, self._stable, lost_event = True, 0, 0, True
                     self._ep["lost_events"] += 1
             else:
@@ -242,7 +252,7 @@ class BabyMarioRescue(gym.Wrapper):
                     rescued = True
                 elif self._prev_health is not None and health == self._prev_health:
                     self._stable += 1
-                    rescued = self._stable >= self.stable_steps
+                    rescued = self._rescue_on_stable and self._stable >= self.stable_steps
                 else:
                     self._stable = 0
                 if rescued:
@@ -253,6 +263,7 @@ class BabyMarioRescue(gym.Wrapper):
             self._ep["lost_steps"] += 1
             if self._lost_steps >= self.max_lost_steps:            # seguro anti-fallo
                 self._lost, timeout = False, True
+                self._ignore_countdown, self._stable = True, 0
                 self._ep["timeouts"] += 1
         if rescued:
             self._ep["rescues"] += 1

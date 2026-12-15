@@ -23,10 +23,12 @@ class MockSMW(gym.Env):
     (se cierra pulsando A), moneda en t=60, golpe en t=100 (luego health baja) y muerte en 0."""
     buttons = BUTTONS
 
-    def __init__(self, warp_at=None, hit=True, msg=True, rescue_t=None, sram=False, slow_countdown=False):
+    def __init__(self, warp_at=None, hit=True, msg=True, rescue_t=None, sram=False, slow_countdown=False,
+                 hit_recoil=True):
         self.observation_space = gym.spaces.Box(0, 255, (224, 256, 3), np.uint8)
         self.action_space = gym.spaces.MultiBinary(12)
         self.warp_at, self.hit, self.msg = warp_at, hit, msg
+        self.hit_recoil = hit_recoil
         self.rescue_t, self.sram, self.slow = rescue_t, sram, slow_countdown     # rescate de Baby Mario
 
     def reset(self, seed=None, options=None):
@@ -55,7 +57,7 @@ class MockSMW(gym.Env):
             if self.warp_at and self.t == self.warp_at:
                 self.x += 300
             if self.hit and self.t == 100:
-                self.hit_t, self.recoil = self.t, 8
+                self.hit_t, self.recoil = self.t, 8 if self.hit_recoil else 0
             if self.hit_t and self.t > self.hit_t:
                 self.recoil = max(self.recoil - 2, 0)
                 if self.rescue_t and self.t >= self.rescue_t:
@@ -258,6 +260,112 @@ def test_sram_detector():
     print("ok  detector por RAM del cartucho (baby_state)")
 
 
+def test_sram_counter_increase_without_rescue():
+    base = MockSMW(rescue_t=140, sram=True, slow_countdown=True)
+    env = stack(base, rescue_mode="gate", **BIG)
+    env.reset()
+    for _ in range(40):
+        *_, before = env.step(1)
+        if before["baby_lost"]:
+            break
+    assert before["baby_lost"]
+    base.health += 10
+    *_, after = env.step(1)
+    assert after["health"] > before["health"] and after["baby_state"] == 0
+    assert after["baby_lost"] and not after["rescued"]
+    assert after["ep_rescues"] == 0 and after["ep_lost_events"] == 1
+    assert after["ep_r_damage"] == before["ep_r_damage"]
+    assert after["ep_r_progress"] == before["ep_r_progress"]
+    print("ok  SRAM: subir el contador sin recuperar a Baby Mario no premia ni libera progreso")
+
+
+def test_loss_without_recoil_blocks_progress_and_penalizes():
+    infos = trace(stack(MockSMW(hit_recoil=False), rescue_mode="gate", **BIG), 200)
+    first = next(k for k, info in enumerate(infos) if info["baby_lost_event"])
+    assert all(info["recoil"] == 0 for info in infos)
+    assert sum(info["baby_lost_event"] for info in infos) == 1
+    assert infos[-1]["ep_lost_events"] == infos[-1]["ep_hits"] == 1
+    assert infos[-1]["ep_r_damage"] == -25
+    assert np.isclose(infos[-1]["ep_r_progress"], infos[first - 1]["ep_r_progress"])
+    print("ok  pérdida sin recoil: un evento, penalización y progreso diferido")
+
+
+def test_rescue_without_recoil_and_reset():
+    env = stack(MockSMW(hit_recoil=False, rescue_t=140), rescue_mode="gate", **BIG)
+    infos = trace(env, 60)
+    assert infos[-1]["ep_lost_events"] == infos[-1]["ep_rescues"] == 1
+    assert sum(info["rescued"] for info in infos) == 1
+    assert infos[-1]["ep_r_damage"] == 0 and not infos[-1]["baby_lost"]
+    _, info = env.reset()
+    assert info["ep_lost_events"] == info["ep_rescues"] == 0
+    assert not info["baby_lost"] and not info["baby_lost_event"]
+    print("ok  rescate sin recoil y reinicio de contadores")
+
+
+def test_increasing_health_does_not_create_loss():
+    base = MockSMW(hit=False, msg=False)
+    env = stack(base, rescue_mode="gate", **BIG)
+    env.reset()
+    for health in (109, 110, 115, 115):
+        base.health = health
+        *_, info = env.step(0)
+        assert not info["baby_lost"] and info["ep_lost_events"] == 0
+    print("ok  subir o mantener health no inventa pérdidas")
+
+
+def test_zero_health_does_not_create_loss():
+    base = MockSMW(hit=False, msg=False)
+    env = stack(base, rescue_mode="gate", **BIG)
+    env.reset()
+    base.health = 0
+    _, _, terminated, _, info = env.step(0)
+    assert terminated and info["death"]
+    assert info["ep_lost_events"] == info["ep_hits"] == 0
+    assert info["ep_r_damage"] == -20
+    print("ok  muerte con health cero no inventa una pérdida adicional")
+
+
+def test_countdown_timeout_does_not_duplicate_loss():
+    env = stack(MockSMW(hit_recoil=False, slow_countdown=True), rescue_mode="gate",
+                rescue_kwargs=dict(max_lost_steps=20), **BIG)
+    infos = trace(env, 60)
+    assert infos[-1]["rescue_timeouts"] == 1
+    assert infos[-1]["ep_lost_events"] == 1 and infos[-1]["ep_rescues"] == 0
+    assert not infos[-1]["baby_lost"]
+    print("ok  tras el seguro anti-fallo no se cuenta otra vez la misma pérdida")
+
+
+def test_countdown_detection_rearms_after_timeout_recovery():
+    for recovery in ((106, 106), (109,)):
+        base = MockSMW(hit=False, msg=False)
+        env = stack(base, rescue_mode="gate", rescue_kwargs=dict(max_lost_steps=2, stable_steps=2), **BIG)
+        env.reset()
+        for health in (108, 107, 106) + recovery:
+            base.health = health
+            *_, info = env.step(0)
+        assert info["ep_lost_events"] == 1 and info["rescue_timeouts"] == 1
+        assert info["ep_rescues"] == 0 and not info["baby_lost"]
+        base.health = recovery[-1] - 1
+        *_, info = env.step(0)
+        assert info["baby_lost_event"] and info["ep_lost_events"] == 2
+    print("ok  tras recuperarse del timeout se detecta una nueva pérdida")
+
+
+def test_pause_after_loss_without_recoil_is_not_rescue():
+    base = MockSMW(hit=False, msg=False)
+    env = stack(base, rescue_mode="gate", rescue_kwargs=dict(stable_steps=2), **BIG)
+    env.reset()
+    for health in (108, 108, 108, 108, 107):
+        base.health = health
+        *_, info = env.step(1)
+        assert info["baby_lost"] and info["ep_rescues"] == 0
+        assert info["ep_lost_events"] == 1 and info["ep_r_progress"] == 0
+    base.health = 109
+    *_, info = env.step(1)
+    assert info["rescued"] and info["ep_rescues"] == 1
+    print("ok  pausa del contador tras una planta no se confunde con un rescate")
+
+
 if __name__ == "__main__":
     test_action_set()
     test_message_box_closed()
@@ -274,4 +382,12 @@ if __name__ == "__main__":
     test_rescue_mode_none_unchanged()
     test_timeout_releases_gate()
     test_sram_detector()
+    test_sram_counter_increase_without_rescue()
+    test_loss_without_recoil_blocks_progress_and_penalizes()
+    test_rescue_without_recoil_and_reset()
+    test_increasing_health_does_not_create_loss()
+    test_zero_health_does_not_create_loss()
+    test_countdown_timeout_does_not_duplicate_loss()
+    test_countdown_detection_rearms_after_timeout_recovery()
+    test_pause_after_loss_without_recoil_is_not_rescue()
     print("\nTodas las pruebas pasaron.")

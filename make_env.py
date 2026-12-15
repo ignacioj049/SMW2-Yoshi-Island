@@ -18,7 +18,7 @@ GAME = "SuperMarioWorld2-Snes-v0"
 # Macro-acciones OPCIONALES: MARIO_MACROS=1 python train_v2.py ...   (DEBEN SER IGUALES en entrenamiento y evaluación;
 # un modelo de 9 acciones no carga en un entorno de 11 y viceversa, así que un desajuste da error).
 USE_MACROS = os.environ.get("MARIO_MACROS", "0") == "1"
-ENV_VERSION = "1.3" + ("-macros" if USE_MACROS else "")
+ENV_VERSION = "1.5" + ("-macros" if USE_MACROS else "")
 
 # Qué hace la recompensa cuando Yoshi pierde a Baby Mario (ver wrappers.MultiRewardShaping):
 #   "none" = no lo considera | "bonus" = premia recuperarlo | "gate" = además difiere el progreso
@@ -69,9 +69,9 @@ def baby_detector_in_use():
     try:
         import json
 
-        import setup_integration as si
-        paths = si.find_data_files()
-        return "sram" if paths and "baby_state" in json.loads(paths[0].read_text())["info"] else "health"
+        path = retro.data.get_file_path(GAME, "data.json")
+        with open(path) as fh:
+            return "sram" if "baby_state" in json.load(fh)["info"] else "health"
     except Exception:                               # noqa: BLE001
         return "desconocido"
 
