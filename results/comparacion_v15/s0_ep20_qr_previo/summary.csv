@@ -1,0 +1,4 @@
+profile,steps,algo,max_x,reward,hits,items,rescue_rate,death,stall,timeout,clear,max_x_std,max_x_min,max_x_max,semillas
+balanced,300000,dqn-own,1101.55,92.99,0.45,0.35,0.11,40.0,60.0,0.0,0.0,,1101.6,1101.6,1
+balanced,300000,ppo-own,1156.95,77.99,1.2,0.8,0.17,100.0,0.0,0.0,0.0,,1157.0,1157.0,1
+balanced,300000,qrdqn-own,959.05,78.61,2.55,2.95,0.71,75.0,25.0,0.0,0.0,,959.0,959.0,1
