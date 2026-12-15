@@ -8,6 +8,9 @@ info[clave] para cada clave de INFO_KEYS y falla (KeyError) si falta alguna.
 import os
 import sys
 import types
+import json
+import tempfile
+from pathlib import Path
 
 import gymnasium as gym
 
@@ -89,6 +92,17 @@ def test_profiles_exist():
     print("ok  perfiles speed / balanced / cautious")
 
 
+def test_detector_uses_active_integration():
+    mk = install_stubs()
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "data.json"
+        mk.retro.data = types.SimpleNamespace(get_file_path=lambda game, name: str(path))
+        for detector, info in (("health", {}), ("sram", {"baby_state": {"type": "<u2"}})):
+            path.write_text(json.dumps({"info": info}))
+            assert mk.baby_detector_in_use() == detector
+    print("ok  el detector registrado corresponde a la integracion activa")
+
+
 def _find(env, cls_name):
     while env is not None:
         if type(env).__name__ == cls_name:
@@ -111,5 +125,6 @@ if __name__ == "__main__":
     test_default_env_and_monitor_keys()
     test_rescue_mode_param_and_default()
     test_profiles_exist()
+    test_detector_uses_active_integration()
     test_rescue_thresholds_scale_with_frame_skip()
     print("\nTodas las pruebas pasaron.")

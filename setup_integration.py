@@ -20,6 +20,7 @@ WRAM_BASE = 0x7E0000
 SRAM_BASE = 0x700000
 
 WRAM_VARS = {
+    "health":       {"address": 8258486, "type": "<u2"},
     "camera_x":     {"address": 8257593, "type": "<u2"},   # $7E0039  verificada
     "camera_y":     {"address": 8257595, "type": "<u2"},   # $7E003B  sin verificar su significado
     "game_mode":    {"address": 8257816, "type": "<u2"},   # $7E0118  verificado: 15 en juego, 18 al morir

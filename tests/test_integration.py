@@ -28,8 +28,12 @@ def test_setup_integration_on_fake_tree():
         assert len(si.find_data_files(tmp)) == 1
         si.add_vars(si.WRAM_VARS, tmp)
         si.add_vars(si.WRAM_VARS, tmp)                                    # idempotente
-        names = set(json.loads((d / "data.json").read_text())["info"])
+        info = json.loads((d / "data.json").read_text())["info"]
+        names = set(info)
         assert names == {"health", "coins", "lives"} | set(si.WRAM_VARS) and len(names) == 13
+        assert info["health"] == {"address": orig["info"]["health"]["address"], "type": "<u2"}
+        assert info["coins"] == orig["info"]["coins"]
+        assert info["lives"] == orig["info"]["lives"]
         assert json.loads((d / "data.json.bak").read_text()) == orig
         si.add_vars(si.SRAM_VARS, tmp)
         assert set(si.SRAM_VARS) <= set(json.loads((d / "data.json").read_text())["info"])
@@ -42,13 +46,13 @@ def test_setup_integration_on_fake_tree():
 def test_addresses_match_wiki_offsets():
     sram = {"baby_state": 0x1B2, "baby_on_back": 0x1E48, "yoshi_x": 0x8C, "yoshi_y": 0x90,
             "invincible": 0x1D6, "sram_cam_x": 0x94, "sram_jump": 0xC0}
-    wram = {"camera_x": 0x39, "camera_y": 0x3B, "game_mode": 0x118, "recoil": 0xCCC, "deaths_level": 0x37D,
+    wram = {"health": 0x3B6, "camera_x": 0x39, "camera_y": 0x3B, "game_mode": 0x118, "recoil": 0xCCC, "deaths_level": 0x37D,
             "red_coins": 0x3B4, "flowers": 0x3B8, "message_box": 0xD0F, "jump_state": 0x6B, "tongue_x": 0xC80}
     for k, off in sram.items():
         assert si.SRAM_VARS[k]["address"] == si.SRAM_BASE + off, k
     for k, off in wram.items():
         assert si.WRAM_VARS[k]["address"] == si.WRAM_BASE + off, k
-    print("ok  las 17 direcciones coinciden con base + desplazamiento de la wiki")
+    print(f"ok  las {len(sram) + len(wram)} direcciones coinciden con base + desplazamiento de la wiki")
 
 
 def test_probe_verdicts():
